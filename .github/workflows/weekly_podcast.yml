@@ -24,7 +24,7 @@ jobs:
          
       - name: Generate and Email Podcast
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          EMAIL_USER: ${{ secrets.EMAIL_USER }}
-          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI}}
+          EMAIL_USER: ${{ secrets.EMAIL }}
+          EMAIL_PASS: ${{ secrets.PASS }}
         run: python generate_podcast.py
