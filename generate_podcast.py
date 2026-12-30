@@ -1,4 +1,4 @@
-import os
+mport os
 import json
 import asyncio
 import smtplib
@@ -97,4 +97,279 @@ The episode features two hosts:
 Alex = HostA
 Maya = HostB
 
-The discussion should feel like two
+The discussion should feel like two knowledgeable
+people exploring a subject together.
+
+Avoid sounding like a formal news broadcast.
+
+Keep the conversation natural, thoughtful,
+analytical, and interesting.
+
+Do not include stage directions such as:
+[laughs]
+[pauses]
+*sighs*
+
+These would be spoken aloud by the text-to-speech system.
+
+Also generate:
+
+1. A compelling episode title.
+
+2. A Spotify episode description using this structure:
+
+Opening hook paragraph.
+
+"In this episode of Warp & Wire: Worlds & Wonders,
+we dive into..."
+
+Three bolded bullet points formatted like:
+
+**Topic Name:** Explanation
+
+Finish with a thought-provoking question.
+
+IMPORTANT:
+
+Return ONLY valid JSON.
+
+Use this exact structure:
+
+{{
+    "title": "Episode Title",
+    "description": "Spotify episode description",
+    "dialogue": [
+        {{
+            "speaker": "HostA",
+            "text": "Welcome back to Warp & Wire..."
+        }},
+        {{
+            "speaker": "HostB",
+            "text": "Today we're looking at..."
+        }}
+    ]
+}}
+"""
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json"
+        )
+    )
+
+    if not response.text:
+        raise RuntimeError(
+            "Gemini returned an empty response."
+        )
+
+    episode_data = json.loads(response.text)
+
+    required_fields = [
+        "title",
+        "description",
+        "dialogue"
+    ]
+
+    for field in required_fields:
+        if field not in episode_data:
+            raise ValueError(
+                f"Missing required field: {field}"
+            )
+
+    if not episode_data["dialogue"]:
+        raise ValueError(
+            "Gemini generated no podcast dialogue."
+        )
+
+    print("Podcast script generated successfully.")
+
+    return episode_data
+
+
+# ============================================================
+# 3. GENERATE TWO VOICES AND BUILD MP3
+# ============================================================
+
+async def build_audio(dialogue, output_filename):
+
+    print("Generating podcast audio...")
+
+    combined = AudioSegment.silent(
+        duration=500
+    )
+
+    pause = AudioSegment.silent(
+        duration=300
+    )
+
+    voices = {
+        "HostA": "en-US-AndrewNeural",
+        "HostB": "en-US-AvaNeural"
+    }
+
+    for i, line in enumerate(dialogue):
+
+        temp_file = f"temp_{i}.mp3"
+
+        speaker = line["speaker"]
+        text = line["text"]
+
+        voice = voices.get(
+            speaker,
+            "en-US-AndrewNeural"
+        )
+
+        print(
+            f"Generating dialogue segment {i + 1} "
+            f"of {len(dialogue)}"
+        )
+
+        communicate = edge_tts.Communicate(
+            text,
+            voice
+        )
+
+        try:
+            await communicate.save(temp_file)
+
+            segment = AudioSegment.from_mp3(
+                temp_file
+            )
+
+            combined += segment + pause
+
+        finally:
+            if os.path.exists(temp_file):
+                os.remove(temp_file)
+
+    combined.export(
+        output_filename,
+        format="mp3",
+        bitrate="64k"
+    )
+
+    print(
+        f"Podcast audio saved as {output_filename}"
+    )
+
+
+# ============================================================
+# 4. EMAIL FINISHED PODCAST
+# ============================================================
+
+def send_email(title, description, mp3_path):
+
+    print("Preparing podcast email...")
+
+    email_user = os.environ["EMAIL_USER"]
+    email_pass = os.environ["EMAIL_PASS"]
+
+    msg = EmailMessage()
+
+    msg["Subject"] = (
+        f"New Warp & Wire Episode Ready: {title}"
+    )
+
+    msg["From"] = email_user
+    msg["To"] = email_user
+
+    body = f"""
+Your new Warp & Wire podcast episode is ready!
+
+EPISODE TITLE:
+
+{title}
+
+
+SPOTIFY DESCRIPTION:
+
+{description}
+
+
+The completed MP3 is attached.
+
+Upload the episode to Spotify for Podcasters
+when you're ready.
+"""
+
+    msg.set_content(body)
+
+    with open(mp3_path, "rb") as audio_file:
+
+        msg.add_attachment(
+            audio_file.read(),
+            maintype="audio",
+            subtype="mpeg",
+            filename=os.path.basename(mp3_path)
+        )
+
+    print("Connecting to Gmail SMTP server...")
+
+    with smtplib.SMTP_SSL(
+        "smtp.gmail.com",
+        465,
+        timeout=60
+    ) as smtp:
+
+        smtp.login(
+            email_user,
+            email_pass
+        )
+
+        smtp.send_message(msg)
+
+    print("Podcast email sent successfully!")
+
+
+# ============================================================
+# 5. MAIN AUTOMATED PODCAST WORKFLOW
+# ============================================================
+
+def main():
+
+    print("=" * 50)
+    print("WARP & WIRE AUTOMATED PODCAST GENERATOR")
+    print("=" * 50)
+
+    print("Step 1: Collecting technology news...")
+
+    news = get_weekly_headlines()
+
+    print("Step 2: Generating podcast script...")
+
+    episode_data = generate_content(news)
+
+    print("Step 3: Building podcast audio...")
+
+    date_str = datetime.now().strftime(
+        "%Y-%m-%d"
+    )
+
+    mp3_filename = (
+        f"Warp_And_Wire_{date_str}.mp3"
+    )
+
+    asyncio.run(
+        build_audio(
+            episode_data["dialogue"],
+            mp3_filename
+        )
+    )
+
+    print("Step 4: Emailing completed podcast...")
+
+    send_email(
+        episode_data["title"],
+        episode_data["description"],
+        mp3_filename
+    )
+
+    print("=" * 50)
+    print("PODCAST GENERATION COMPLETED SUCCESSFULLY")
+    print("=" * 50)
+
+
+if __name__ == "__main__":
+    main()
