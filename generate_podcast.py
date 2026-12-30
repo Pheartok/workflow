@@ -62,7 +62,7 @@ def generate_content(news_summary):
     print("Generating podcast content with Gemini...")
 
     client = genai.Client(
-        api_key=os.environ["GEMINI_API_KEY"]
+        api_key=os.environ["GEMINI"]
     )
 
     prompt = f"""
@@ -263,8 +263,8 @@ def send_email(title, description, mp3_path):
 
     print("Preparing podcast email...")
 
-    email_user = os.environ["EMAIL_USER"]
-    email_pass = os.environ["EMAIL_PASS"]
+    email_user = os.environ["EMAIL"]
+    email_pass = os.environ["PASS"]
 
     msg = EmailMessage()
 
