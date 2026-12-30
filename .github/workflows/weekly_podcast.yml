@@ -1,0 +1,30 @@
+name: Weekly Warp & Wire Generator
+
+on:
+  schedule:
+    # Runs every Sunday at 8:00 AM EST (13:00 UTC)
+    - cron: '0 13 * * 0'
+  workflow_dispatch: # Lets you click a "Run" button manually anytime to test
+
+jobs:
+  build-podcast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          
+      - name: Install FFmpeg and Dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+         
+      - name: Generate and Email Podcast
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+        run: python generate_podcast.py
