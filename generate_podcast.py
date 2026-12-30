@@ -12,9 +12,9 @@ from pydub import AudioSegment
 
 # 1. FETCH WEEKLY BIG TECH & ECONOMICS NEWS
 RSS_FEEDS = [
-    "https://arstechnica.com",
-    "https://theverge.com",
-    "https://cnbc.com"
+    "https://feeds.arstechnica.com/arstechnica/index",
+    "https://www.theverge.com/rss/index.xml",
+    "https://www.cnbc.com/id/10001147/device/rss/rss.html"
 ]
 
 def get_weekly_headlines():
@@ -94,8 +94,8 @@ def send_email(title, description, mp3_path):
     with open(mp3_path, "rb") as f:
         msg.add_attachment(f.read(), maintype="audio", subtype="mpeg", filename=mp3_path)
         
-    with smtplib.SMTP_SSL("https://gmail.com", 465) as smtp:
-        smtp.login(os.environ["EMAIL_USER"], os.environ["EMAIL_PASS"])
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+        smtp.login(os.environ["EMAIL"], os.environ["PASS"])
         smtp.send_message(msg)
 
 if __name__ == "__main__":
