@@ -263,8 +263,8 @@ def send_email(title, description, mp3_path):
 
     print("Preparing podcast email...")
 
-    email_user = os.environ["EMAIL"]
-    email_pass = os.environ["PASS"]
+    email_user = os.environ["EMAIL_USER"]
+    email_pass = os.environ["EMAIL_PASS"]
 
     msg = EmailMessage()
 
