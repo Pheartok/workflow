@@ -62,7 +62,7 @@ def generate_content(news_summary):
     print("Generating podcast content with Gemini...")
 
     client = genai.Client(
-        api_key=os.environ["GEMINI"]
+        api_key=os.environ["GEMINI_API_KEY"]
     )
 
     prompt = f"""
