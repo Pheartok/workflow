@@ -4,27 +4,39 @@ on:
   schedule:
     # Runs every Sunday at 8:00 AM EST (13:00 UTC)
     - cron: '0 13 * * 0'
-  workflow_dispatch: # Lets you click a "Run" button manually anytime to test
+
+  workflow_dispatch: # Allows manual testing
 
 jobs:
   build-podcast:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          
+
       - name: Install FFmpeg and Dependencies
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install -r requirements.txt
-         
+
       - name: Generate and Email Podcast
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI}}
+          GEMINI_API_KEY: ${{ secrets.GEMINI }}
           EMAIL_USER: ${{ secrets.EMAIL }}
           EMAIL_PASS: ${{ secrets.PASS }}
         run: python generate_podcast.py
+
+      # BACKUP: Save completed MP3 even if Gmail fails
+      - name: Save Podcast MP3
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Warp-And-Wire-Podcast
+          path: Warp_And_Wire_*.mp3
+          if-no-files-found: warn
+          retention-days: 30
