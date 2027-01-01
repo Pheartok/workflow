@@ -307,7 +307,8 @@ when you're ready.
 
     print("Connecting to Gmail SMTP server...")
 
-    with smtplib.SMTP_SSL(
+    try:
+        with smtplib.SMTP_SSL(
             "smtp.gmail.com",
             465,
             timeout=60
@@ -326,14 +327,19 @@ when you're ready.
 
             print("Email accepted by Gmail.")
 
-    except smtplib.SMTPAuthenticationError:
+    except smtplib.SMTPAuthenticationError as error:
         print("ERROR: Gmail rejected the email credentials.")
+        print(f"SMTP error: {error}")
         raise
 
     except (OSError, smtplib.SMTPException) as error:
-        print(f"ERROR: Gmail SMTP connection or delivery failed: {type(error).__name__}")
+        print(
+            f"ERROR: Gmail SMTP connection or delivery failed: "
+            f"{type(error).__name__}: {error}"
+        )
         raise
 
+    print("Podcast email sent successfully!")
 # ============================================================
 # 5. MAIN AUTOMATED PODCAST WORKFLOW
 # ============================================================
