@@ -307,7 +307,7 @@ when you're ready.
 
     print("Connecting to Gmail SMTP server...")
 
-     with smtplib.SMTP_SSL(
+    with smtplib.SMTP_SSL(
             "smtp.gmail.com",
             465,
             timeout=60
